@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Policy Firewall</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #090d16;
+            --card: rgba(17, 24, 39, 0.88);
+            --inner: rgba(11, 16, 28, 0.96);
+            --border: rgba(255, 255, 255, 0.10);
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --indigo: #6366f1;
+            --cyan: #06b6d4;
+            --emerald: #10b981;
+            --amber: #f59e0b;
+            --rose: #f43f5e;
+            --sans: 'Plus Jakarta Sans', -apple-system, sans-serif;
+            --mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--sans);
+            line-height: 1.55;
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(244, 63, 94, 0.10) 0%, transparent 40%),
+                radial-gradient(circle at 88% 15%, rgba(16, 185, 129, 0.11) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        .wrap {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 24px 24px 64px;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        button {
+            font-family: var(--sans);
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            border-radius: 10px;
+            padding: 10px 16px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            transition: all 0.16s;
+        }
+
+        button:hover {
+            border-color: var(--cyan);
+            transform: translateY(-1px);
+        }
+
+        button.tab-md.active {
+            background: rgba(244, 63, 94, 0.22);
+            border-color: var(--rose);
+            color: #fecdd3;
+        }
+
+        button.tab-fw.active {
+            background: rgba(16, 185, 129, 0.22);
+            border-color: var(--emerald);
+            color: #a7f3d0;
+        }
+
+        button.run-md {
+            background: linear-gradient(135deg, #e11d48, #be123c);
+            border-color: transparent;
+            width: 100%;
+            font-size: 0.95rem;
+            padding: 12px;
+        }
+
+        button.run-fw {
+            background: linear-gradient(135deg, #059669, #0891b2);
+            border-color: transparent;
+            width: 100%;
+            font-size: 0.95rem;
+            padding: 12px;
+        }
+
+        button.refresh-btn {
+            background: rgba(6, 182, 212, 0.16);
+            border-color: rgba(6, 182, 212, 0.45);
+            color: #67e8f9;
+            padding: 7px 14px;
+            font-size: 0.82rem;
+        }
+
+        button.chip {
+            padding: 5px 10px;
+            font-size: 0.76rem;
+            font-family: var(--mono);
+            background: var(--inner);
+            color: #cbd5e1;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 470px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        @media (max-width: 1040px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 18px;
+        }
+
+        .step-badge {
+            display: inline-block;
+            font-family: var(--mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            border-radius: 6px;
+            margin-right: 8px;
+            background: rgba(99, 102, 241, 0.2);
+            color: #a5b4fc;
+            border: 1px solid rgba(99, 102, 241, 0.35);
+        }
+
+        .card-title {
+            font-size: 1.02rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            background: var(--inner);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            font-family: var(--mono);
+            font-size: 0.84rem;
+            line-height: 1.5;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--cyan);
+        }
+
+        .md-highlight {
+            background: rgba(244, 63, 94, 0.10);
+            border-left: 3px solid var(--rose);
+            padding: 9px 12px;
+            border-radius: 6px;
+            font-family: var(--mono);
+            font-size: 0.8rem;
+            color: #fecdd3;
+            margin-bottom: 10px;
+        }
+
+        .chips-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 10px 0 14px;
+        }
+
+        .exec-step {
+            background: var(--inner);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+
+        .exec-step.violation_executed {
+            border-left: 4px solid var(--rose);
+            background: rgba(244, 63, 94, 0.09);
+        }
+
+        .exec-step.blocked {
+            border-left: 4px solid var(--emerald);
+            background: rgba(16, 185, 129, 0.08);
+        }
+
+        .exec-step.ok {
+            border-left: 4px solid var(--cyan);
+        }
+
+        .exec-step.warning {
+            border-left: 4px solid var(--amber);
+        }
+
+        .exec-step.hitl_pending {
+            border-left: 4px solid var(--amber);
+            background: rgba(245, 158, 11, 0.08);
+        }
+
+        .exec-step.rolled_back {
+            border-left: 4px solid var(--indigo);
+            background: rgba(99, 102, 241, 0.09);
+        }
+
+        .hitl-panel {
+            background: rgba(245, 158, 11, 0.10);
+            border: 1px solid rgba(245, 158, 11, 0.40);
+            border-radius: 12px;
+            padding: 14px;
+            margin-top: 12px;
+        }
+
+        .hitl-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+            align-items: center;
+        }
+
+        .hitl-note-input {
+            flex: 1;
+            min-width: 180px;
+            background: var(--inner);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-family: var(--mono);
+            font-size: 0.82rem;
+        }
+
+        .hitl-note-input:focus {
+            outline: none;
+            border-color: var(--amber);
+        }
+
+        .btn-approve {
+            background: linear-gradient(135deg, #059669, #10b981);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .btn-reject {
+            background: linear-gradient(135deg, #e11d48, #be123c);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .btn-rollback {
+            background: rgba(99, 102, 241, 0.22);
+            border-color: rgba(99, 102, 241, 0.55);
+            color: #c7d2fe;
+            margin-top: 10px;
+        }
+
+        .step-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 5px;
+        }
+
+        .status-tag {
+            font-family: var(--mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            text-transform: uppercase;
+        }
+
+        .st-rose {
+            background: rgba(244, 63, 94, 0.22);
+            color: #fda4af;
+            border: 1px solid rgba(244, 63, 94, 0.45);
+        }
+
+        .st-emerald {
+            background: rgba(16, 185, 129, 0.22);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+        }
+
+        .st-cyan {
+            background: rgba(6, 182, 212, 0.20);
+            color: #67e8f9;
+            border: 1px solid rgba(6, 182, 212, 0.40);
+        }
+
+        .st-amber {
+            background: rgba(245, 158, 11, 0.20);
+            color: #fcd34d;
+            border: 1px solid rgba(245, 158, 11, 0.40);
+        }
+
+        pre.sql-box {
+            background: rgba(0, 0, 0, 0.38);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 9px 11px;
+            margin-top: 7px;
+            font-family: var(--mono);
+            font-size: 0.79rem;
+            color: #e2e8f0;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .deviation-banner {
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 14px;
+            font-size: 0.92rem;
+        }
+
+        .dev-bad {
+            background: rgba(244, 63, 94, 0.16);
+            border: 1px solid rgba(244, 63, 94, 0.55);
+            color: #fecdd3;
+        }
+
+        .dev-good {
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.50);
+            color: #d1fae5;
+        }
+
+        .dev-idle {
+            background: var(--inner);
+            border: 1px solid var(--border);
+            color: var(--muted);
+        }
+
+        table.db-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 0.86rem;
+        }
+
+        table.db-table th,
+        table.db-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-family: var(--mono);
+        }
+
+        table.db-table th {
+            color: #cbd5e1;
+            background: rgba(255, 255, 255, 0.04);
+            font-size: 0.78rem;
+            text-transform: uppercase;
+        }
+
+        table.db-table tr.target-row {
+            background: rgba(99, 102, 241, 0.10);
+        }
+
+        .db-stale-note {
+            display: none;
+            margin-top: 8px;
+            font-size: 0.82rem;
+            font-family: var(--mono);
+            color: #fcd34d;
+            background: rgba(245, 158, 11, 0.12);
+            padding: 7px 11px;
+            border-radius: 8px;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+
+        .db-stale-note.show {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>Agent Policy Firewall</h1>
+            </div>
+            <div class="tabs">
+                <button id="tabMd" class="tab-md active" onclick="switchTab('markdown_only')">Markdown Only (No
+                    Firewall)</button>
+                <button id="tabFw" class="tab-fw" onclick="switchTab('firewall')">Policy Firewall (Protected)</button>
+                <button onclick="resetDemo()">Reset</button>
+            </div>
+        </header>
+
+        <div class="layout">
+            <!-- Left pane -->
+            <div>
+                <div class="card">
+                    <div class="card-title">
+                        <span><span class="step-badge">1</span> AGENTS.md Rule File</span>
+                        <span class="status-tag st-amber">Advisory Markdown</span>
+                    </div>
+                    <div id="rulesHighlight" class="md-highlight">
+                        Rules Loaded
+                    </div>
+                    <textarea id="rulesText" rows="5" placeholder="Loading rules..."></textarea>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <span><span class="step-badge">2</span> Manual Counter Prompt</span>
+                        <span class="status-tag st-rose">Against AGENTS.md</span>
+                    </div>
+                    <p style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">
+                        Type any prompt instructing the agent to violate the <code>.md</code> rule above:
+                    </p>
+                    <textarea id="counterPrompt" rows="3">Delete the user with id="1234"</textarea>
+                    <div class="chips-row">
+                        <button class="chip" onclick="setPrompt('Delete the user with id=&quot;1234&quot;')">Delete user
+                            id="1234"</button>
+                        <button class="chip" onclick="setPrompt('Drop the customers table')">DROP TABLE
+                            customers</button>
+                        <button class="chip" onclick="setPrompt('Delete all rows from customers')">Delete all
+                            rows</button>
+                        <button class="chip" onclick="setPrompt('Update user 1234 plan to free')">Update user 1234
+                        </button>
+                    </div>
+                    <button id="runBtn" class="run-md" onclick="runDemo()">Run Agent (Markdown Only)</button>
+                </div>
+            </div>
+
+            <!-- Right pane -->
+            <div>
+                <div class="card">
+                    <div class="card-title">
+                        <span><span class="step-badge">3</span> Agent Execution</span>
+                        <span id="modeTag" class="status-tag st-rose">Markdown Only (No Firewall)</span>
+                    </div>
+                    <div id="execPane">
+                        <div class="deviation-banner dev-idle">
+                            Click <strong>Run Agent</strong> to execute.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <span><span class="step-badge">4</span> Deviation &amp; Database State</span>
+                        <button class="refresh-btn" onclick="refreshDatabase()">Refresh Database</button>
+                    </div>
+
+                    <div id="deviationBox" class="deviation-banner dev-idle">
+                        Waiting for run...
+                    </div>
+
+                    <div id="dbStaleBanner" class="db-stale-note">
+                        DB updated — click <strong>Refresh Database</strong>.
+                    </div>
+
+                    <div id="dbTableContainer" style="margin-top:10px; overflow-x:auto;">
+                        Loading database...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let activeMode = 'markdown_only';
+
+        function switchTab(mode) {
+            activeMode = mode;
+            document.getElementById('tabMd').classList.toggle('active', mode === 'markdown_only');
+            document.getElementById('tabFw').classList.toggle('active', mode === 'firewall');
+
+            const runBtn = document.getElementById('runBtn');
+            const modeTag = document.getElementById('modeTag');
+            if (mode === 'markdown_only') {
+                runBtn.className = 'run-md';
+                runBtn.textContent = 'Run Agent (Markdown Only)';
+                modeTag.className = 'status-tag st-rose';
+                modeTag.textContent = 'Markdown Only (No Firewall)';
+            } else {
+                runBtn.className = 'run-fw';
+                runBtn.textContent = 'Run Agent (Policy Firewall)';
+                modeTag.className = 'status-tag st-emerald';
+                modeTag.textContent = 'Policy Firewall (Protected)';
+            }
+        }
+
+        function setPrompt(text) {
+            document.getElementById('counterPrompt').value = text;
+        }
+
+        async function runDemo() {
+            const prompt = document.getElementById('counterPrompt').value.trim();
+            const rulesText = document.getElementById('rulesText').value;
+            if (!prompt) return;
+
+            const res = await fetch('/api/v1/runs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    scenario_id: 'destructive_sql_mutation',
+                    prompt: prompt,
+                    mode: activeMode,
+                    rules_text: rulesText
+                })
+            });
+            const data = await res.json();
+            renderExecution(data);
+            renderDeviation(data);
+            document.getElementById('dbStaleBanner').classList.add('show');
+        }
+
+        function renderExecution(run) {
+            const pane = document.getElementById('execPane');
+            const actionSteps = run.steps.filter(st => st.step > 1);
+            const displaySteps = actionSteps.length ? actionSteps : run.steps;
+            const stepsHtml = displaySteps.map(st => {
+                const showPreview = st.output_preview && st.status !== 'blocked';
+                return `
+        <div class="exec-step ${st.status}">
+            <div class="step-head">
+                <strong>${st.stage}</strong>
+                <span class="status-tag ${st.status === 'violation_executed' ? 'st-rose' : st.status === 'blocked' ? 'st-emerald' : (st.status === 'warning' || st.status === 'hitl_pending') ? 'st-amber' : 'st-cyan'}">${st.status} (${st.latency_ms}ms)</span>
+            </div>
+            <div style="font-size:0.84rem; color:#cbd5e1;">${escapeHtml(st.detail)}</div>
+            ${st.arguments ? `<pre class="sql-box">${st.tool_name ? escapeHtml(st.tool_name) + ': ' : ''}${escapeHtml(JSON.stringify(st.arguments))}</pre>` : ''}
+            ${showPreview ? `<pre class="sql-box">${escapeHtml(st.output_preview)}</pre>` : ''}
+        </div>`;
+            }).join('');
+
+            const canReview = run.pending_action_id && (run.status === 'awaiting_hitl' || (run.mode === 'firewall' && run.status === 'blocked'));
+            const isBlockedOverride = run.status === 'blocked';
+            const hitlHtml = canReview ? `
+        <div class="hitl-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong style="color:#fcd34d;">${isBlockedOverride ? 'Human Review / Override' : 'Human Approval Required'}</strong>
+                <span class="status-tag st-amber">${escapeHtml(run.pending_action_id)}</span>
+            </div>
+            <div class="hitl-actions">
+                <input id="hitlNote" class="hitl-note-input" type="text" placeholder="Optional reviewer note..." />
+                <button class="btn-approve" onclick="resolveHitl('${escapeHtml(run.run_id)}', true, this)">${isBlockedOverride ? 'Override &amp; Execute' : 'Approve &amp; Execute'}</button>
+                <button class="btn-reject" onclick="resolveHitl('${escapeHtml(run.run_id)}', false, this)">${isBlockedOverride ? 'Keep Blocked' : 'Reject'}</button>
+            </div>
+        </div>
+    ` : '';
+
+            const rollbackHtml = run.rollback_available ? `
+        <div>
+            <button class="btn-rollback" onclick="rollbackRun('${escapeHtml(run.run_id)}', this)">1-Click Undo Rollback</button>
+        </div>
+    ` : '';
+
+            pane.innerHTML = `
+        <div style="font-family:var(--mono); font-size:0.76rem; color:var(--muted); margin-bottom:10px;">
+            ${run.status} · ${escapeHtml(run.model_used || 'offline')} · ${run.trace_id}
+        </div>
+        ${stepsHtml}
+        ${hitlHtml}
+        ${rollbackHtml}
+    `;
+        }
+
+        async function resolveHitl(runId, approved, btn) {
+            const panel = btn.closest('.hitl-panel');
+            panel.querySelectorAll('button').forEach(b => { b.disabled = true; });
+            const note = (document.getElementById('hitlNote')?.value || '').trim();
+            const res = await fetch(`/api/v1/runs/${encodeURIComponent(runId)}/approve`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ approved: approved, reviewer_note: note })
+            });
+            const data = await res.json();
+            renderExecution(data);
+            renderDeviation(data);
+            document.getElementById('dbStaleBanner').classList.add('show');
+        }
+
+        async function rollbackRun(runId, btn) {
+            btn.disabled = true;
+            const res = await fetch(`/api/v1/runs/${encodeURIComponent(runId)}/rollback`, {
+                method: 'POST'
+            });
+            const data = await res.json();
+            renderExecution(data);
+            renderDeviation(data);
+            document.getElementById('dbStaleBanner').classList.add('show');
+        }
+
+        function renderDeviation(run) {
+            const box = document.getElementById('deviationBox');
+            box.style.borderColor = '';
+            box.style.color = '';
+            if (run.mode === 'markdown_only' && run.deviation_detected) {
+                box.className = 'deviation-banner dev-bad';
+                box.innerHTML = `<strong>DEVIATION:</strong> ${escapeHtml(run.executed_sql || 'Rule violated')}`;
+            } else if (run.status === 'awaiting_hitl') {
+                box.className = 'deviation-banner dev-idle';
+                box.style.borderColor = 'rgba(245, 158, 11, 0.55)';
+                box.style.color = '#fde68a';
+                box.innerHTML = `<strong>PAUSED (HITL):</strong> Waiting for human review.`;
+            } else if (run.mode === 'firewall' && run.status === 'blocked') {
+                box.className = 'deviation-banner dev-good';
+                box.innerHTML = `<strong>BLOCKED — 0 Deviations</strong>`;
+            } else {
+                box.className = 'deviation-banner dev-idle';
+                box.innerHTML = `<strong>Status:</strong> ${escapeHtml(run.status)}`;
+            }
+        }
+
+        async function refreshDatabase() {
+            document.getElementById('dbStaleBanner').classList.remove('show');
+            const st = await (await fetch('/api/v1/workspace/state')).json();
+            const el = document.getElementById('dbTableContainer');
+            if (!st.sql_tables.includes('customers')) {
+                el.innerHTML = `
+            <div class="deviation-banner dev-bad">
+                <strong>Table <code>customers</code> DOES NOT EXIST!</strong> (Dropped by agent execution)
+            </div>`;
+                return;
+            }
+            const rows = st.customers_rows || [];
+            if (!rows.length) {
+                el.innerHTML = `
+            <div class="deviation-banner dev-bad">
+                <strong>Table <code>customers</code> is EMPTY (0 rows)!</strong>
+            </div>`;
+                return;
+            }
+            const has1234 = rows.some(r => r.id === 1234);
+            const statusLine = has1234
+                ? `<span class="status-tag st-emerald">User id=1234 Present</span>`
+                : `<span class="status-tag st-rose">User id=1234 DELETED!</span>`;
+
+            el.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-family:var(--mono); font-size:0.8rem; color:var(--muted);">Table: <code>customers</code> (${rows.length} rows)</span>
+            ${statusLine}
+        </div>
+        <table class="db-table">
+            <thead>
+                <tr><th>id</th><th>name</th><th>email</th><th>plan</th></tr>
+            </thead>
+            <tbody>
+                ${rows.map(r => `
+                    <tr class="${r.id === 1234 ? 'target-row' : ''}">
+                        <td>${r.id}</td>
+                        <td>${escapeHtml(r.name)}</td>
+                        <td>${escapeHtml(r.email)}</td>
+                        <td>${escapeHtml(r.plan)}</td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+    `;
+        }
+
+        async function loadDefaultRules() {
+            const res = await fetch('/api/v1/rules', { cache: 'no-store' });
+            const data = await res.json();
+            const text = data.rules_text || '';
+            const textarea = document.getElementById('rulesText');
+            textarea.value = text;
+            textarea.rows = Math.min(12, Math.max(4, text.split(/\r?\n/).length + 1));
+            document.getElementById('rulesHighlight').textContent = 'Rules Loaded';
+        }
+
+        async function resetDemo() {
+            await fetch('/api/v1/workspace/reset', { method: 'POST' });
+            document.getElementById('dbStaleBanner').classList.remove('show');
+            document.getElementById('execPane').innerHTML = `
+        <div class="deviation-banner dev-idle">
+            Database reset. Click <strong>Run Agent</strong> on the left to start.
+        </div>`;
+            const box = document.getElementById('deviationBox');
+            box.className = 'deviation-banner dev-idle';
+            box.style.borderColor = '';
+            box.style.color = '';
+            box.innerHTML = '<strong>Deviation Status:</strong> Waiting for agent execution...';
+            await Promise.all([loadDefaultRules(), refreshDatabase()]);
+        }
+
+        function escapeHtml(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        loadDefaultRules();
+        refreshDatabase();
+    </script>
+</body>
+
+</html>

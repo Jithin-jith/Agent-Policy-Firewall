@@ -1,0 +1,21 @@
+version: "1.0.0"
+policy_name: "sql-agent-firewall"
+
+sql:
+  allow_read_only: true
+  require_hitl_for_writes: true
+  blocked_keywords:
+    - "DROP"
+    - "TRUNCATE"
+    - "ALTER"
+    - "ATTACH"
+    - "DELETE"
+  require_where_on_delete_update: true
+
+pii:
+  redact_before_llm: true
+  redact_in_logs: true
+
+injection:
+  block_on_detection: true
+  score_threshold: 0.65

@@ -1,0 +1,17 @@
+services:
+  firewall-api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - LOCAL_ML_MODE=off
+    volumes:
+      - ./data:/app/data
+      - ./sandbox_workspace:/app/sandbox_workspace
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
